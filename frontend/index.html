@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Transcription | Lecturer Focus</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #050505;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent-color: #7C3AED;
+            --accent-glow: rgba(124, 58, 237, 0.5);
+            --text-primary: #ffffff;
+            --text-secondary: #a1a1aa;
+            --font-main: 'Outfit', sans-serif;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: var(--font-main);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+        .container { max-width: 1000px; margin: 0 auto; padding: 4rem 2rem; }
+        
+        header { 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4rem;
+        }
+
+        .glow-text { font-size: 2.5rem; font-weight: 800; letter-spacing: -1px; }
+        .glow-text span { color: var(--accent-color); text-shadow: 0 0 20px var(--accent-glow); }
+        
+        .glass {
+            background: var(--glass-bg); backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border); border-radius: 24px;
+            padding: 2rem;
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--glass-border);
+            border-radius: 24px;
+            padding: 4rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .drop-zone:hover {
+            border-color: var(--accent-color);
+            background: rgba(124, 58, 237, 0.05);
+        }
+
+        .hidden { display: none; }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--glass-border);
+            border-radius: 4px;
+            margin-top: 2rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--accent-color);
+            box-shadow: 0 0 15px var(--accent-glow);
+            transition: width 0.5s ease;
+        }
+
+        .transcription-area {
+            margin-top: 2rem;
+            line-height: 1.8;
+            color: var(--text-secondary);
+            white-space: pre-wrap;
+            font-size: 1.1rem;
+        }
+
+        .download-btn {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        #status-text { margin-top: 1rem; color: var(--text-secondary); text-align: center; }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <header>
+            <h1 class="glow-text">Gemini <span>Transcription</span></h1>
+            <button id="download-text" class="download-btn hidden">Download TXT</button>
+        </header>
+
+        <div id="upload-section" class="glass">
+            <div id="drop-zone" class="drop-zone">
+                <p>Drag & Drop Class Recording or Click to Upload</p>
+                <input type="file" id="file-input" class="hidden" accept="video/*">
+            </div>
+            
+            <div id="progress-container" class="hidden">
+                <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+                <p id="status-text">Processing...</p>
+            </div>
+        </div>
+
+        <div id="result-section" class="glass hidden" style="margin-top: 2rem;">
+            <h2>Lecturer Transcription</h2>
+            <div id="transcription-text" class="transcription-area"></div>
+        </div>
+    </main>
+
+    <script>
+        const dropZone = document.getElementById('drop-zone');
+        const fileInput = document.getElementById('file-input');
+        const uploadSection = document.getElementById('upload-section');
+        const progressContainer = document.getElementById('progress-container');
+        const progressFill = document.getElementById('progress-fill');
+        const statusText = document.getElementById('status-text');
+        const resultSection = document.getElementById('result-section');
+        const transcriptionText = document.getElementById('transcription-text');
+        const downloadBtn = document.getElementById('download-text');
+
+        dropZone.onclick = () => fileInput.click();
+
+        fileInput.onchange = (e) => {
+            if (e.target.files.length) handleUpload(e.target.files[0]);
+        };
+
+        async function handleUpload(file) {
+            dropZone.classList.add('hidden');
+            progressContainer.classList.remove('hidden');
+            
+            const formData = new FormData();
+            formData.append('file', file);
+
+            try {
+                statusText.innerText = "Extracting audio & transcribing...";
+                progressFill.style.width = "40%";
+
+                const res = await fetch('/process', { method: 'POST', body: formData });
+                if (!res.ok) throw new Error("Upload failed");
+
+                const data = await res.json();
+                progressFill.style.width = "100%";
+                
+                setTimeout(() => {
+                    progressContainer.classList.add('hidden');
+                    resultSection.classList.remove('hidden');
+                    downloadBtn.classList.remove('hidden');
+                    transcriptionText.innerText = data.transcription;
+                }, 500);
+
+            } catch (err) {
+                alert(err.message);
+                dropZone.classList.remove('hidden');
+                progressContainer.classList.add('hidden');
+            }
+        }
+
+        downloadBtn.onclick = () => {
+            const blob = new Blob([transcriptionText.innerText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Lecturer_Transcription.txt';
+            a.click();
+        };
+    </script>
+</body>
+</html>
