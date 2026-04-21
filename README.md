@@ -3,6 +3,10 @@
 ![AI Video Transcription Hero](assets/hero.png)
 
 <p align="center">
+  <a href="PROJECT_SPECIFICATION.md"><b>📄 View Project Specification (Architecture & Workflow)</b></a>
+</p>
+
+<p align="center">
   <img src="assets/animation.svg" width="600" alt="AI Processing Animation">
 </p>
 
